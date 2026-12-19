@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SNIPSNIP</title>
+  <link rel="stylesheet" href="editor.css" />
+</head>
+<body>
+  <header class="toolbar" role="toolbar" aria-label="Capture actions">
+    <div class="group">
+      <button type="button" id="btn-undo" class="action-btn" title="Undo (Ctrl+Z)" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        <span>Undo</span>
+      </button>
+      <button type="button" id="btn-redo" class="action-btn" title="Redo (Ctrl+Y)" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+        <span>Redo</span>
+      </button>
+    </div>
+
+    <div class="group">
+      <button type="button" id="btn-copy" class="primary-btn">Copy</button>
+      <button type="button" id="btn-save-png" class="secondary-btn">Save PNG</button>
+      <button type="button" id="btn-save-jpg" class="secondary-btn">Save JPEG</button>
+      <button type="button" id="btn-exit" class="exit-btn" title="Exit (Esc)">Exit</button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="canvas-wrap" id="canvas-wrap">
+      <canvas id="main-canvas"></canvas>
+    </div>
+    <p id="empty-state" class="empty-state hidden">No capture loaded.</p>
+  </main>
+
+  <footer class="footer">
+    <span id="status-msg" role="status" aria-live="polite"></span>
+    <span id="dim-label" class="dim-label"></span>
+    <a class="brand-link" href="https://toolglass.co.uk" target="_blank" rel="noopener noreferrer">Made by Toolglass</a>
+  </footer>
+
+  <script type="module" src="editor.js"></script>
+</body>
+</html>

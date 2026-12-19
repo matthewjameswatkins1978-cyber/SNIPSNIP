@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Cobalt blue rounded tile -->
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="#1E4E8C" />
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="none" stroke="#173E70" stroke-width="3" />
+
+  <!-- Subtle warm-ivory dashed crop cut line -->
+  <path d="M 24 34 L 24 24 L 34 24" fill="none" stroke="#EDE7D9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.65" />
+  <path d="M 94 24 L 104 24 L 104 34" fill="none" stroke="#EDE7D9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.65" />
+  <path d="M 24 94 L 24 104 L 34 104" fill="none" stroke="#EDE7D9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.65" />
+  <line x1="68" y1="64" x2="104" y2="64" stroke="#F7F4EC" stroke-width="4" stroke-dasharray="6 7" stroke-linecap="round" opacity="0.85" />
+
+  <!-- Upper scissor blade (warm ivory) -->
+  <path d="M 48 68 L 98 36 C 102 33 106 37 102 42 L 56 72 Z" fill="#F7F4EC" />
+  <!-- Lower scissor blade (warm ivory) -->
+  <path d="M 48 60 L 98 92 C 102 95 106 91 102 86 L 56 56 Z" fill="#EDE7D9" />
+
+  <!-- Rust handles -->
+  <circle cx="38" cy="44" r="14" fill="none" stroke="#B84A27" stroke-width="8" />
+  <circle cx="38" cy="44" r="9" fill="none" stroke="#F7F4EC" stroke-width="2" opacity="0.45" />
+  <circle cx="38" cy="84" r="14" fill="none" stroke="#B84A27" stroke-width="8" />
+  <circle cx="38" cy="84" r="9" fill="none" stroke="#F7F4EC" stroke-width="2" opacity="0.45" />
+
+  <!-- Handle stems -->
+  <line x1="47" y1="52" x2="58" y2="64" stroke="#B84A27" stroke-width="6.5" stroke-linecap="round" />
+  <line x1="47" y1="76" x2="58" y2="64" stroke="#B84A27" stroke-width="6.5" stroke-linecap="round" />
+
+  <!-- Charcoal pivot screw -->
+  <circle cx="60" cy="64" r="5" fill="#1F2328" />
+  <circle cx="60" cy="64" r="2" fill="#F7F4EC" />
+</svg>

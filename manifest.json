@@ -1,0 +1,59 @@
+{
+  "manifest_version": 3,
+  "name": "SNIPSNIP",
+  "version": "1.0.0",
+  "description": "Click. Drag. Paste. Fast, private screenshot capture with optional annotation editor.",
+  "homepage_url": "https://toolglass.co.uk",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "contextMenus",
+    "storage",
+    "offscreen",
+    "clipboardWrite",
+    "downloads"
+  ],
+  "action": {
+    "default_title": "SNIPSNIP — Click and drag to capture",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "options_ui": {
+    "page": "src/options/options.html",
+    "open_in_tab": false
+  },
+  "commands": {
+    "capture-area": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Snip selected area"
+    },
+    "capture-visible": {
+      "suggested_key": {
+        "default": "Alt+Shift+V"
+      },
+      "description": "Snip visible webpage"
+    },
+    "capture-full": {
+      "suggested_key": {
+        "default": "Alt+Shift+F"
+      },
+      "description": "Snip full webpage"
+    }
+  }
+}
