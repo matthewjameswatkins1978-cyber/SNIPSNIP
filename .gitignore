@@ -1,6 +1,6 @@
 dist/
 node_modules/
-tests/qualification/.tmp-profile/
+tests/qualification/.tmp-*
 *.log
 .DS_Store
 Thumbs.db

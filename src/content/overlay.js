@@ -381,6 +381,8 @@
       }
     }
 
+    window.scrollTo({ left: state.origX, top: state.origY, behavior: 'instant' });
+
     const html = document.documentElement;
     if (html) {
       if (state.htmlScrollBehavior) html.style.scrollBehavior = state.htmlScrollBehavior;
@@ -390,8 +392,6 @@
       if (state.bodyScrollBehavior) document.body.style.scrollBehavior = state.bodyScrollBehavior;
       else document.body.style.removeProperty('scroll-behavior');
     }
-
-    window.scrollTo(state.origX, state.origY);
   }
 
   async function prepareFullPage() {
