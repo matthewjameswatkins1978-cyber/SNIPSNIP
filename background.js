@@ -1,6 +1,6 @@
 import { CAPTURE_MIN_INTERVAL_MS, MSG } from './src/shared/constants.js';
-import { isRestrictedUrl } from './src/shared/geometry.js';
-import { cropDataUrl, pngToJpegDataUrl } from './src/shared/imaging.js';
+import { computeFullPageStitchPlan, isRestrictedUrl } from './src/shared/geometry.js';
+import { cropDataUrl, pngToJpegDataUrl, stitchTiles } from './src/shared/imaging.js';
 import { getPreferences, putTempCapture } from './src/shared/storage.js';
 
 const STATE_KEY = 'snipsnip_capture_state';
@@ -186,15 +186,203 @@ async function startAreaCapture(tab) {
   }
 }
 
+async function captureVisiblePage(tab) {
+  if (!tab?.id || isRestrictedUrl(tab.url)) {
+    await flashErrorBadge('!');
+    return;
+  }
+
+  const current = await getCaptureState();
+  if (current.status === 'capturing') return;
+
+  await setCaptureState({ status: 'capturing', tabId: tab.id });
+  try {
+    await ensureOverlay(tab.id);
+    const pngDataUrl = await captureVisibleTabThrottled(tab.windowId);
+    await finalizeCapture(tab.id, pngDataUrl, { mode: 'visible' });
+  } catch (err) {
+    await flashErrorBadge('!');
+    await chrome.tabs.sendMessage(tab.id, {
+      type: MSG.SHOW_TOAST,
+      text: `Capture failed: ${err?.message || err}`,
+      isError: true,
+    }).catch(() => {});
+  } finally {
+    await setCaptureState({ status: 'idle', tabId: null });
+  }
+}
+
+async function captureFullPage(tab) {
+  if (!tab?.id || isRestrictedUrl(tab.url)) {
+    await flashErrorBadge('!');
+    return;
+  }
+
+  const current = await getCaptureState();
+  if (current.status === 'capturing') return;
+
+  await setCaptureState({ status: 'capturing', tabId: tab.id });
+
+  let aborted = false;
+  let abortReason = '';
+  let tabRemoved = false;
+
+  const onActivated = (info) => {
+    if (info.tabId !== tab.id) {
+      aborted = true;
+      abortReason = 'Tab changed during full-page capture';
+    }
+  };
+  const onRemoved = (closedTabId) => {
+    if (closedTabId === tab.id) {
+      aborted = true;
+      tabRemoved = true;
+      abortReason = 'Tab closed during capture';
+    }
+  };
+  const onUpdated = (updatedTabId, changeInfo) => {
+    if (updatedTabId === tab.id && changeInfo.url) {
+      aborted = true;
+      abortReason = 'Page navigated during capture';
+    }
+  };
+
+  chrome.tabs.onActivated.addListener(onActivated);
+  chrome.tabs.onRemoved.addListener(onRemoved);
+  chrome.tabs.onUpdated.addListener(onUpdated);
+
+  try {
+    await ensureOverlay(tab.id);
+    const metrics = await chrome.tabs.sendMessage(tab.id, { type: MSG.FULLPAGE_PREPARE });
+    if (!metrics?.ok) throw new Error('Could not inspect page dimensions');
+
+    // Tile 0 at scrollY = 0 with sticky/fixed elements visible.
+    const firstTileUrl = await captureVisibleTabThrottled(tab.windowId);
+    if (aborted) throw new Error(abortReason);
+
+    const probeBitmap = await createImageBitmap(await (await fetch(firstTileUrl)).blob());
+    const scaleX = probeBitmap.width / metrics.viewportWidth;
+    const scaleY = probeBitmap.height / metrics.viewportHeight;
+    probeBitmap.close();
+
+    const plan = computeFullPageStitchPlan({
+      totalWidth: metrics.totalWidth,
+      totalHeight: metrics.totalHeight,
+      viewportWidth: metrics.viewportWidth,
+      viewportHeight: metrics.viewportHeight,
+      scaleX,
+      scaleY,
+    });
+
+    const tiles = [{ dataUrl: firstTileUrl }];
+    for (let i = 1; i < plan.steps.length; i += 1) {
+      if (aborted) throw new Error(abortReason);
+      const step = plan.steps[i];
+      await chrome.tabs.sendMessage(tab.id, {
+        type: MSG.FULLPAGE_STEP,
+        scrollY: step.scrollY,
+        hideSticky: true,
+      });
+      if (aborted) throw new Error(abortReason);
+      const tileUrl = await captureVisibleTabThrottled(tab.windowId);
+      if (aborted) throw new Error(abortReason);
+      tiles.push({ dataUrl: tileUrl });
+    }
+
+    await chrome.tabs.sendMessage(tab.id, { type: MSG.FULLPAGE_RESTORE }).catch(() => {});
+
+    const stitched = await stitchTiles(
+      tiles,
+      metrics.totalWidth,
+      metrics.totalHeight,
+      metrics.viewportWidth,
+      metrics.viewportHeight,
+    );
+
+    await finalizeCapture(tab.id, stitched.dataUrl, {
+      mode: 'full',
+      width: stitched.width,
+      height: stitched.height,
+      truncated: stitched.truncated,
+    });
+
+    if (stitched.truncated) {
+      await chrome.tabs.sendMessage(tab.id, {
+        type: MSG.SHOW_TOAST,
+        text: 'Copied (long page capped at safe canvas limit)',
+        isError: false,
+      }).catch(() => {});
+    }
+  } catch (err) {
+    await flashErrorBadge('!');
+    if (!tabRemoved) {
+      await chrome.tabs.sendMessage(tab.id, { type: MSG.FULLPAGE_RESTORE }).catch(() => {});
+      await chrome.tabs.sendMessage(tab.id, {
+        type: MSG.SHOW_TOAST,
+        text: err?.message || 'Full-page capture failed',
+        isError: true,
+      }).catch(() => {});
+    }
+  } finally {
+    chrome.tabs.onActivated.removeListener(onActivated);
+    chrome.tabs.onRemoved.removeListener(onRemoved);
+    chrome.tabs.onUpdated.removeListener(onUpdated);
+    if (!tabRemoved) {
+      await chrome.tabs.sendMessage(tab.id, { type: MSG.FULLPAGE_RESTORE }).catch(() => {});
+    }
+    await setCaptureState({ status: 'idle', tabId: null });
+  }
+}
+
+async function setupContextMenus() {
+  await chrome.contextMenus.removeAll();
+  chrome.contextMenus.create({
+    id: 'snip-area',
+    title: 'Snip selected area',
+    contexts: ['page', 'selection', 'image', 'link'],
+  });
+  chrome.contextMenus.create({
+    id: 'snip-visible',
+    title: 'Snip visible webpage',
+    contexts: ['page', 'selection', 'image', 'link'],
+  });
+  chrome.contextMenus.create({
+    id: 'snip-full',
+    title: 'Snip full webpage',
+    contexts: ['page', 'selection', 'image', 'link'],
+  });
+  chrome.contextMenus.create({
+    id: 'snip-sep',
+    type: 'separator',
+    contexts: ['page', 'selection', 'image', 'link'],
+  });
+  chrome.contextMenus.create({
+    id: 'snip-options',
+    title: 'SNIPSNIP Preferences',
+    contexts: ['page', 'selection', 'image', 'link'],
+  });
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  setupContextMenus().catch(() => {});
+});
+
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId === 'snip-area') await startAreaCapture(tab);
+  else if (info.menuItemId === 'snip-visible') await captureVisiblePage(tab);
+  else if (info.menuItemId === 'snip-full') await captureFullPage(tab);
+  else if (info.menuItemId === 'snip-options') await chrome.runtime.openOptionsPage();
+});
+
 chrome.action.onClicked.addListener(async (tab) => {
   await startAreaCapture(tab);
 });
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
-  if (command === 'capture-area') {
-    const targetTab = tab || (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
-    await startAreaCapture(targetTab);
-  }
+  const targetTab = tab || (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+  if (command === 'capture-area') await startAreaCapture(targetTab);
+  else if (command === 'capture-visible') await captureVisiblePage(targetTab);
+  else if (command === 'capture-full') await captureFullPage(targetTab);
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

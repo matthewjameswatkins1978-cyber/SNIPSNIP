@@ -9,10 +9,14 @@
     CONTENT_CLIPBOARD_WRITE: 'snipsnip:content-clipboard-write',
     SHOW_TOAST: 'snipsnip:show-toast',
     OPEN_EDITOR_CAPTURE: 'snipsnip:open-editor-capture',
+    FULLPAGE_PREPARE: 'snipsnip:fullpage-prepare',
+    FULLPAGE_STEP: 'snipsnip:fullpage-step',
+    FULLPAGE_RESTORE: 'snipsnip:fullpage-restore',
   };
 
   let activeOverlayCleanup = null;
   let toastTimer = null;
+  let fullPageSavedState = null;
 
   function removeToast() {
     if (toastTimer) {
@@ -363,6 +367,114 @@
     }
   }
 
+  function restoreFullPageState() {
+    if (!fullPageSavedState) return;
+    const state = fullPageSavedState;
+    fullPageSavedState = null;
+    window.removeEventListener('beforeunload', restoreFullPageState);
+
+    for (const item of state.stickyEls) {
+      if (item.hadInline) {
+        item.el.style.setProperty('visibility', item.value, item.priority);
+      } else {
+        item.el.style.removeProperty('visibility');
+      }
+    }
+
+    const html = document.documentElement;
+    if (html) {
+      if (state.htmlScrollBehavior) html.style.scrollBehavior = state.htmlScrollBehavior;
+      else html.style.removeProperty('scroll-behavior');
+    }
+    if (document.body) {
+      if (state.bodyScrollBehavior) document.body.style.scrollBehavior = state.bodyScrollBehavior;
+      else document.body.style.removeProperty('scroll-behavior');
+    }
+
+    window.scrollTo(state.origX, state.origY);
+  }
+
+  async function prepareFullPage() {
+    restoreFullPageState();
+    removeToast();
+
+    const html = document.documentElement;
+    const body = document.body;
+    const origX = window.scrollX;
+    const origY = window.scrollY;
+    const htmlScrollBehavior = html ? html.style.scrollBehavior : '';
+    const bodyScrollBehavior = body ? body.style.scrollBehavior : '';
+
+    if (html) html.style.scrollBehavior = 'auto';
+    if (body) body.style.scrollBehavior = 'auto';
+
+    const stickyEls = [];
+    const all = document.querySelectorAll('*');
+    for (let i = 0; i < all.length; i += 1) {
+      const el = all[i];
+      if (el === html || el === body) continue;
+      const cs = getComputedStyle(el);
+      if ((cs.position === 'fixed' || cs.position === 'sticky') && cs.visibility !== 'hidden' && cs.display !== 'none') {
+        stickyEls.push({
+          el,
+          hadInline: el.style.getPropertyValue('visibility') !== '',
+          value: el.style.getPropertyValue('visibility'),
+          priority: el.style.getPropertyPriority('visibility'),
+          hiddenApplied: false,
+        });
+      }
+    }
+
+    fullPageSavedState = { origX, origY, htmlScrollBehavior, bodyScrollBehavior, stickyEls };
+    window.addEventListener('beforeunload', restoreFullPageState);
+
+    window.scrollTo(0, 0);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const totalWidth = Math.max(
+      html?.scrollWidth || 0,
+      body?.scrollWidth || 0,
+      window.innerWidth,
+    );
+    const totalHeight = Math.max(
+      html?.scrollHeight || 0,
+      body?.scrollHeight || 0,
+      window.innerHeight,
+    );
+
+    return {
+      ok: true,
+      totalWidth,
+      totalHeight,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      dpr: window.devicePixelRatio || 1,
+    };
+  }
+
+  async function stepFullPage(scrollY, hideSticky) {
+    if (fullPageSavedState) {
+      for (const item of fullPageSavedState.stickyEls) {
+        if (hideSticky && !item.hiddenApplied) {
+          item.el.style.setProperty('visibility', 'hidden', 'important');
+          item.hiddenApplied = true;
+        } else if (!hideSticky && item.hiddenApplied) {
+          if (item.hadInline) {
+            item.el.style.setProperty('visibility', item.value, item.priority);
+          } else {
+            item.el.style.removeProperty('visibility');
+          }
+          item.hiddenApplied = false;
+        }
+      }
+    }
+
+    window.scrollTo(0, scrollY);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await new Promise((r) => setTimeout(r, 40));
+    return { ok: true, actualScrollY: window.scrollY };
+  }
+
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!message || !message.type) return false;
 
@@ -382,6 +494,28 @@
 
     if (message.type === MSG.SHOW_TOAST) {
       showToast(message);
+      sendResponse({ ok: true });
+      return false;
+    }
+
+    if (message.type === MSG.FULLPAGE_PREPARE) {
+      (async () => {
+        const metrics = await prepareFullPage();
+        sendResponse(metrics);
+      })();
+      return true;
+    }
+
+    if (message.type === MSG.FULLPAGE_STEP) {
+      (async () => {
+        const res = await stepFullPage(message.scrollY, Boolean(message.hideSticky));
+        sendResponse(res);
+      })();
+      return true;
+    }
+
+    if (message.type === MSG.FULLPAGE_RESTORE) {
+      restoreFullPageState();
       sendResponse({ ok: true });
       return false;
     }
