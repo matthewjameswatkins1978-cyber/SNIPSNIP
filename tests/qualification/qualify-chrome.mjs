@@ -343,6 +343,30 @@ async function main() {
     assert.equal(restored.ftrVis, 'visible');
     results.fullPage = { width: fullImg.width, height: fullImg.height, restored };
 
+    // 4b. One-click Full page button in area-selection overlay
+    clip('clear');
+    await triggerArea();
+    const clickedFullBtn = (
+      await browserCdp.send(
+        'Runtime.evaluate',
+        {
+          expression: `(() => {
+            const btn = document.getElementById('snipsnip-root')?.shadowRoot?.getElementById('snipsnip-fullpage-btn');
+            if (!btn) return false;
+            btn.click();
+            return true;
+          })()`,
+          returnByValue: true,
+        },
+        pageSession,
+      )
+    ).result.value;
+    assert.equal(clickedFullBtn, true, 'Overlay Full page button should be present and clickable');
+    const fullBtnImg = await waitForClipboardImage(12000);
+    assert.equal(fullBtnImg.hasImage, true, 'Overlay Full page button should capture full page to OS clipboard');
+    assert.ok(fullBtnImg.height > 2000 * dpr, `Expected overlay full-page height > ${2000 * dpr}, got ${fullBtnImg.height}`);
+    results.overlayFullPageBtn = { width: fullBtnImg.width, height: fullBtnImg.height };
+
     // 5. Escape cancellation
     clip('clear');
     await triggerArea();
@@ -352,7 +376,7 @@ async function main() {
     assert.equal(escClip.hasImage, false);
     results.escapeCancel = { passed: true };
 
-    // 6. Editor secure opaque redaction + Copy + PNG/JPEG export check (via real Edit button on toast)
+    // 6. Streamlined editor check (no annotation clutter, Undo/Redo/Copy/Save PNG/Save JPEG/Exit)
     await browserCdp.send('Page.navigate', { url: `${fixture.baseUrl}/grid.html` }, pageSession);
     await sleep(600);
     clip('clear');
@@ -391,49 +415,54 @@ async function main() {
     const { sessionId: edSession } = await browserCdp.send('Target.attachToTarget', { targetId: edTargetId, flatten: true });
     await browserCdp.send('Page.enable', {}, edSession);
     await browserCdp.send('Runtime.enable', {}, edSession);
-    const rectBox = await (async () => {
+
+    const canvasLoaded = await (async () => {
       for (let i = 0; i < 30; i++) {
         await sleep(150);
         const r = await browserCdp.send(
           'Runtime.evaluate',
           {
             expression: `(() => {
-              const c = document.getElementById('preview-canvas');
-              if (!c || !c.width) return null;
-              const b = c.getBoundingClientRect();
-              return b.width > 0 ? { left: b.left, top: b.top, width: b.width, height: b.height } : null;
+              const c = document.getElementById('main-canvas');
+              return c && c.width > 0 && c.getBoundingClientRect().width > 0;
             })()`,
             returnByValue: true,
           },
           edSession,
         );
-        if (r.result?.value) return r.result.value;
+        if (r.result?.value) return true;
       }
-      return null;
+      return false;
     })();
-    if (!rectBox) {
-      const edDebug = await browserCdp.send(
+    assert.equal(canvasLoaded, true, 'Editor main-canvas should load');
+
+    const uiAudit = (
+      await browserCdp.send(
         'Runtime.evaluate',
         {
-          expression: `({ href: location.href, ready: document.readyState, emptyHidden: document.getElementById('empty-state')?.classList.contains('hidden'), cw: document.getElementById('main-canvas')?.width })`,
+          expression: `({
+            toolButtons: document.querySelectorAll('[data-tool]').length,
+            swatches: document.querySelectorAll('.swatch').length,
+            hasUndo: Boolean(document.getElementById('btn-undo')),
+            hasRedo: Boolean(document.getElementById('btn-redo')),
+            hasCopy: Boolean(document.getElementById('btn-copy')),
+            hasSavePng: Boolean(document.getElementById('btn-save-png')),
+            hasSaveJpg: Boolean(document.getElementById('btn-save-jpg')),
+            hasExit: Boolean(document.getElementById('btn-exit')),
+          })`,
           returnByValue: true,
         },
         edSession,
-      );
-      console.error('Editor debug:', edDebug);
-    }
-    assert.ok(rectBox, 'Editor preview-canvas should load');
-
-    // Select Redact tool, drag over center 50% of canvas, click Copy
-    await browserCdp.send('Runtime.evaluate', { expression: `document.querySelector('[data-tool="redact"]').click()` }, edSession);
-    const rx0 = rectBox.left + rectBox.width * 0.25;
-    const ry0 = rectBox.top + rectBox.height * 0.25;
-    const rx1 = rectBox.left + rectBox.width * 0.75;
-    const ry1 = rectBox.top + rectBox.height * 0.75;
-    await browserCdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: rx0, y: ry0, button: 'left', clickCount: 1 }, edSession);
-    await browserCdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: rx1, y: ry1, button: 'left' }, edSession);
-    await browserCdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: rx1, y: ry1, button: 'left', clickCount: 1 }, edSession);
-    await sleep(200);
+      )
+    ).result.value;
+    assert.equal(uiAudit.toolButtons, 0, 'Annotation tool buttons should be removed');
+    assert.equal(uiAudit.swatches, 0, 'Color swatches should be removed');
+    assert.equal(uiAudit.hasUndo, true);
+    assert.equal(uiAudit.hasRedo, true);
+    assert.equal(uiAudit.hasCopy, true);
+    assert.equal(uiAudit.hasSavePng, true);
+    assert.equal(uiAudit.hasSaveJpg, true);
+    assert.equal(uiAudit.hasExit, true);
 
     clip('clear');
     await browserCdp.send('Page.bringToFront', {}, edSession);
@@ -449,10 +478,10 @@ async function main() {
     ).result.value;
     await browserCdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: copyBox.x, y: copyBox.y, button: 'left', clickCount: 1 }, edSession);
     await browserCdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: copyBox.x, y: copyBox.y, button: 'left', clickCount: 1 }, edSession);
-    const redactedClip = await waitForClipboardImage();
-    assert.equal(redactedClip.hasImage, true);
-    assert.deepEqual(redactedClip.pixels.center, [17, 19, 23, 255], 'Redacted center must be solid opaque [17,19,23,255]');
-    assert.ok(colorClose(redactedClip.pixels.topLeft, [224, 49, 49]), 'Unredacted corner remains red');
+    const edClip = await waitForClipboardImage();
+    assert.equal(edClip.hasImage, true, 'Editor Copy should copy PNG to OS clipboard');
+    assert.ok(colorClose(edClip.pixels.center, [224, 49, 49]), 'Copied image should match Q1 red');
+
     const exportCheck = (
       await browserCdp.send(
         'Runtime.evaluate',
@@ -468,8 +497,31 @@ async function main() {
     ).result.value;
     assert.equal(exportCheck.pngOk, true);
     assert.equal(exportCheck.jpegOk, true);
-    results.secureRedaction = { center: redactedClip.pixels.center, topLeft: redactedClip.pixels.topLeft, ...exportCheck };
-    await browserCdp.send('Target.closeTarget', { targetId: edTargetId });
+
+    // Click Exit and verify editor tab closes
+    const exitBox = (
+      await browserCdp.send(
+        'Runtime.evaluate',
+        {
+          expression: `(() => { const r = document.getElementById('btn-exit').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`,
+          returnByValue: true,
+        },
+        edSession,
+      )
+    ).result.value;
+    await browserCdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: exitBox.x, y: exitBox.y, button: 'left', clickCount: 1 }, edSession);
+    await browserCdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: exitBox.x, y: exitBox.y, button: 'left', clickCount: 1 }, edSession);
+    let closed = false;
+    for (let i = 0; i < 20; i++) {
+      await sleep(100);
+      const { targetInfos: tInfos } = await browserCdp.send('Target.getTargets');
+      if (!tInfos.some((t) => t.targetId === edTargetId)) {
+        closed = true;
+        break;
+      }
+    }
+    assert.equal(closed, true, 'Exit button should close editor tab');
+    results.editor = { uiAudit, copiedCenter: edClip.pixels.center, ...exportCheck, exitClosedTab: closed };
 
     // 7. Restricted page (chrome://version) graceful handling
     await browserCdp.send('Page.navigate', { url: 'chrome://version' }, pageSession);

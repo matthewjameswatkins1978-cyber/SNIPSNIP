@@ -14,7 +14,7 @@ Command: `node --test tests/unit/*.test.mjs`
 - **Result:** `9/9 passed` (`0 failed`, `0 skipped`, `116.5 ms`)
 - **Coverage:**
   - `tests/unit/geometry.test.mjs`: `normalizeRect` (forward & reverse drag), `clampRect`, `cssToPhysicalRect` (DPR & browser zoom scaling), `computeFullPageStitchPlan` (final-tile overlap & `16384` px canvas cap), `isRestrictedUrl`.
-  - `tests/unit/redaction.test.mjs`: `applyOpaqueRedaction` (100% pixel-buffer overwrite in target rect, untouched exterior), `applyPixelBlur` (block-averaged pixelation in target rect).
+  - `tests/unit/redaction.test.mjs`: `applyOpaqueRedaction` (100% pixel-buffer overwrite in target rect, untouched exterior), `applyPixelBlur` (block-averaged pixelation in target rect). *(Note: `src/editor/redaction.js` remains tested and available as a pure helper module; drawing/redaction buttons were removed from the editor toolbar per user preference.)*
   - `tests/unit/manifest.test.mjs`: Manifest V3 schema, absence of `host_permissions` / `tabs` / `<all_urls>` / `default_popup`, existence of all declared icon PNGs, zero external analytics/CDN URLs across all runtime files.
 
 ---
@@ -31,11 +31,12 @@ Real OS clipboard verified via `tests/qualification/check-clipboard.ps1` (`Syste
 | Visible webpage capture (`Alt+Shift+V`) | OS clipboard PNG `2034 × 1045 px`; top-left `[224, 49, 49, 255]`, bottom-right `[240, 140, 0, 255]` | PASS |
 | Browser zoom (`150%` via `chrome.tabs.setZoom`) | OS clipboard PNG `241 × 242 px`; center RGB `[224, 49, 49, 255]` | PASS |
 | Full-page stitching & sticky headers (`/long.html`) | Stitched PNG `2034 × 5779 px`; sticky header (`[112, 72, 232]`) present at top-left and absent from lower center; `scrollY` restored to `300`; sticky header & fixed footer `visibility` restored to `visible` | PASS |
+| Overlay one-click **Full page** button | Clicking `#snipsnip-fullpage-btn` inside the snip bar captured `2034 × 5779 px` full page directly to OS clipboard | PASS |
 | Escape cancellation | Selection overlay removed; OS clipboard remained empty (`hasImage: false`) | PASS |
-| Optional editor secure opaque redaction | Opened via toast `Edit` button; redacted center `[17, 19, 23, 255]` (0% original red survival); unredacted corner `[224, 49, 49, 255]`; copied to OS clipboard | PASS |
+| Streamlined editor (`Undo`, `Redo`, `Copy`, `Save PNG`, `Save JPEG`, `Exit`) | Opened via toast `Edit` button; `0` drawing tool buttons and `0` swatches; Copy wrote `[224, 49, 49, 255]` to OS clipboard; Exit closed the editor tab | PASS |
 | PNG & JPEG export validity | `image/png` (`data:image/png;base64,iVBOR...`) and `image/jpeg` (`data:image/jpeg;base64,/9j/...`) verified | PASS |
 | Restricted page recovery (`chrome://version`) | Handled cleanly without uncaught exceptions | PASS |
-| Repeated captures (5 consecutive visible) | 5/5 succeeded; end-to-end test-harness timings `1886, 1922, 1882, 1900, 1912 ms` (note: includes PowerShell Win32 shortcut + polling subprocess overhead) | PASS |
+| Repeated captures (5 consecutive visible) | 5/5 succeeded; end-to-end test-harness timings `1960, 1903, 1986, 1912, 1975 ms` (note: includes PowerShell Win32 shortcut + polling subprocess overhead) | PASS |
 | Zero external network activity | CDP `Network.requestWillBeSent` audit recorded `0` external requests (`[]`) | PASS |
 
 ---
@@ -44,8 +45,8 @@ Real OS clipboard verified via `tests/qualification/check-clipboard.ps1` (`Syste
 
 Command: `pwsh -File scripts/package-release.ps1`
 
-- **Unpacked runtime size:** `90,794 bytes` (**88.67 KB**) — well under the `250 KB` target.
-- **Release ZIP (`dist/snipsnip-1.0.0.zip`):** `36,555 bytes` (**35.7 KB**).
+- **Unpacked runtime size:** `82,929 bytes` (**80.99 KB**) — well under the `250 KB` target.
+- **Release ZIP (`dist/snipsnip-1.0.0.zip`):** `34,359 bytes` (**33.55 KB**).
 - **Permissions:** `activeTab`, `scripting`, `contextMenus`, `storage`, `offscreen`, `clipboardWrite`, `downloads`. No `host_permissions`, no `tabs`, no `<all_urls>`.
 
 ---

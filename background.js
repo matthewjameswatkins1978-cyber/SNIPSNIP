@@ -447,5 +447,25 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message.type === MSG.REQUEST_VISIBLE_CAPTURE) {
+    (async () => {
+      const tab = sender.tab;
+      await setCaptureState({ status: 'idle', tabId: null });
+      if (tab) await captureVisiblePage(tab);
+      sendResponse({ ok: true });
+    })();
+    return true;
+  }
+
+  if (message.type === MSG.REQUEST_FULL_CAPTURE) {
+    (async () => {
+      const tab = sender.tab;
+      await setCaptureState({ status: 'idle', tabId: null });
+      if (tab) await captureFullPage(tab);
+      sendResponse({ ok: true });
+    })();
+    return true;
+  }
+
   return false;
 });

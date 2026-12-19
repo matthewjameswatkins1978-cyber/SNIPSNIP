@@ -11,7 +11,7 @@ No accounts, no advertising, no telemetry, no tracking, no subscriptions, no wat
 ## Core Experience
 
 1. Click the SNIPSNIP toolbar icon (or press `Alt+Shift+S`).
-2. Drag to select any area of the webpage (supports dragging in any direction; press `Esc` or right-click to cancel).
+2. Drag to select any area of the webpage (supports dragging in any direction; press `Esc` or right-click to cancel), or click **Full page**, **Visible**, or **Cancel** on the compact top bar.
 3. Release the mouse — SNIPSNIP captures the region at native display resolution, copies the real PNG image directly to your operating system clipboard, and shows a discreet **Copied!** confirmation.
 4. Press `Ctrl+V` anywhere to paste immediately.
 
@@ -29,15 +29,11 @@ Customize shortcuts anytime at `chrome://extensions/shortcuts`.
 
 ---
 
-## Optional Annotation Editor
+## Optional Review / Export View
 
-Click **Edit** on the confirmation pill (or enable *Automatically open editor* in Preferences) to annotate a capture before copying or saving:
+Click **Edit** on the confirmation pill (or enable *Automatically open editor* in Preferences) to open the streamlined capture view:
 
-- **Tools:** Arrow, Rectangle, Ellipse, Freehand pen, Highlighter, Text, Pixel Blur, Secure Opaque Redaction, Crop
-- **History:** Undo / Redo (`Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`, up to 25 snapshots)
-- **Export:** Copy PNG to clipboard, Save PNG, Save JPEG (zero watermarks)
-
-The **Redact** tool overwrites every RGBA pixel in the selected rectangle directly in the canvas buffer so no original pixel data survives.
+- **Actions:** Undo (`Ctrl+Z`), Redo (`Ctrl+Y` / `Ctrl+Shift+Z`), Copy PNG, Save PNG, Save JPEG (zero watermarks), and **Exit** (`Esc`) to close the view.
 
 ---
 

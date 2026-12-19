@@ -12,6 +12,8 @@
     FULLPAGE_PREPARE: 'snipsnip:fullpage-prepare',
     FULLPAGE_STEP: 'snipsnip:fullpage-step',
     FULLPAGE_RESTORE: 'snipsnip:fullpage-restore',
+    REQUEST_VISIBLE_CAPTURE: 'snipsnip:request-visible-capture',
+    REQUEST_FULL_CAPTURE: 'snipsnip:request-full-capture',
   };
 
   let activeOverlayCleanup = null;
@@ -192,20 +194,69 @@
         top: 16px;
         left: 50%;
         transform: translateX(-50%);
-        padding: 6px 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px 6px 12px;
         border-radius: 999px;
         background: #F7F4EC;
         color: #1F2328;
-        border: 1px solid #1E4E8C;
+        border: 1.5px solid #1E4E8C;
         font: 600 12px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        pointer-events: none;
-        box-shadow: 0 4px 14px rgba(20, 23, 27, 0.25);
+        pointer-events: auto;
+        box-shadow: 0 6px 20px rgba(20, 23, 27, 0.28);
+        white-space: nowrap;
+      }
+      .hint-label {
+        padding-right: 4px;
+        user-select: none;
+      }
+      .hint-btn {
+        appearance: none;
+        border: 1px solid #1E4E8C;
+        background: transparent;
+        color: #1E4E8C;
+        font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        padding: 5px 10px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .hint-btn:hover {
+        background: #1E4E8C;
+        color: #F7F4EC;
+      }
+      .hint-btn.primary {
+        background: #1E4E8C;
+        color: #F7F4EC;
+      }
+      .hint-btn.primary:hover {
+        background: #173E70;
+      }
+      .hint-btn.cancel {
+        border-color: #B84A27;
+        color: #B84A27;
+      }
+      .hint-btn.cancel:hover {
+        background: #B84A27;
+        color: #F7F4EC;
       }
       @media (prefers-color-scheme: dark) {
         .hint {
           background: #14171B;
           color: #F7F4EC;
           border-color: #4C82C9;
+        }
+        .hint-btn {
+          border-color: #4C82C9;
+          color: #F7F4EC;
+        }
+        .hint-btn.primary {
+          background: #2D66B0;
+          border-color: #2D66B0;
+        }
+        .hint-btn.cancel {
+          border-color: #D46A46;
+          color: #F2A58C;
         }
       }
     `;
@@ -226,7 +277,56 @@
 
     const hint = document.createElement('div');
     hint.className = 'hint';
-    hint.textContent = 'Drag to snip · Esc to cancel';
+
+    const hintLabel = document.createElement('span');
+    hintLabel.className = 'hint-label';
+    hintLabel.textContent = 'Drag to snip';
+    hint.appendChild(hintLabel);
+
+    const fullBtn = document.createElement('button');
+    fullBtn.type = 'button';
+    fullBtn.id = 'snipsnip-fullpage-btn';
+    fullBtn.className = 'hint-btn primary';
+    fullBtn.textContent = 'Full page';
+    hint.appendChild(fullBtn);
+
+    const visibleBtn = document.createElement('button');
+    visibleBtn.type = 'button';
+    visibleBtn.id = 'snipsnip-visible-btn';
+    visibleBtn.className = 'hint-btn';
+    visibleBtn.textContent = 'Visible';
+    hint.appendChild(visibleBtn);
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.id = 'snipsnip-cancel-btn';
+    cancelBtn.className = 'hint-btn cancel';
+    cancelBtn.textContent = 'Cancel';
+    hint.appendChild(cancelBtn);
+
+    function triggerMode(msgType) {
+      cleanup();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          chrome.runtime.sendMessage({ type: msgType });
+        });
+      });
+    }
+
+    hint.addEventListener('pointerdown', (e) => e.stopPropagation());
+    hint.addEventListener('contextmenu', (e) => e.stopPropagation());
+    fullBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      triggerMode(MSG.REQUEST_FULL_CAPTURE);
+    });
+    visibleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      triggerMode(MSG.REQUEST_VISIBLE_CAPTURE);
+    });
+    cancelBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      cancel();
+    });
 
     shadow.appendChild(style);
     shadow.appendChild(backdrop);

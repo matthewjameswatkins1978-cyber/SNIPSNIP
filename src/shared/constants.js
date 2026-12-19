@@ -38,4 +38,6 @@ export const MSG = Object.freeze({
   FULLPAGE_PREPARE: 'snipsnip:fullpage-prepare',
   FULLPAGE_STEP: 'snipsnip:fullpage-step',
   FULLPAGE_RESTORE: 'snipsnip:fullpage-restore',
+  REQUEST_VISIBLE_CAPTURE: 'snipsnip:request-visible-capture',
+  REQUEST_FULL_CAPTURE: 'snipsnip:request-full-capture',
 });
