@@ -6,7 +6,7 @@ SNIPSNIP is licensed under the MIT License (see `LICENSE`). No third-party runti
 
 ### Lucide Icons (ISC License) / Feather Icons (MIT License)
 
-The inline SVG toolbar icons in `src/editor/editor.html` (arrow, rectangle, circle, pen, highlighter, text, grid/blur, crop, undo, redo) are derived from **Lucide Icons** (https://lucide.dev), which is licensed under the **ISC License**, with portions derived from **Feather Icons** under the **MIT License**.
+The inline SVG toolbar icons in `src/editor/editor.html` (undo, redo) are derived from **Lucide Icons** (https://lucide.dev), which is licensed under the **ISC License**, with portions derived from **Feather Icons** under the **MIT License**.
 
 ```
 ISC License

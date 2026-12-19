@@ -1,45 +1,52 @@
+<p align="center">
+  <img src="store-assets/snipsnip-artwork-source.jpeg" alt="SNIPSNIP — A screenshot tool. Not a business model." width="760" />
+</p>
+
 # SNIPSNIP
 
 **Click. Drag. Paste.**
 
 A fast, open-source screenshot extension for Chrome and Chromium by [Toolglass](https://toolglass.co.uk).
 
-No accounts, no advertising, no telemetry, no tracking, no subscriptions, no watermarks, and no external services.
+A screenshot tool, not a business model — no accounts, no advertising, no telemetry, no tracking, no subscriptions, no watermarks, and no external services.
 
 ---
 
 ## Core Experience
 
-1. Click the SNIPSNIP toolbar icon (or press `Alt+Shift+S`).
-2. Drag to select any area of the webpage (supports dragging in any direction; press `Esc` or right-click to cancel), or click **Full page**, **Visible**, or **Cancel** on the compact top bar.
-3. Release the mouse — SNIPSNIP captures the region at native display resolution, copies the real PNG image directly to your operating system clipboard, and shows a discreet **Copied!** confirmation.
+1. Click the **SNIPSNIP** toolbar icon (or press `Alt+Shift+S`).
+2. **Drag** anywhere on the page to crop a region — or click **Full page**, **Visible**, or **Cancel** on the compact top bar.
+3. Release the mouse: SNIPSNIP captures at native display resolution, copies the real PNG image directly to your operating system clipboard, and displays a discreet **Copied!** confirmation.
 4. Press `Ctrl+V` anywhere to paste immediately.
 
 ---
 
 ## Capture Modes & Keyboard Shortcuts
 
-| Mode | Shortcut | Context Menu |
-|---|---|---|
-| Selected area | `Alt+Shift+S` (or toolbar icon click) | **Snip selected area** |
-| Visible webpage | `Alt+Shift+V` | **Snip visible webpage** |
-| Full webpage | `Alt+Shift+F` | **Snip full webpage** |
+| Mode | In-Page Trigger | Shortcut | Context Menu |
+|---|---|---|---|
+| **Selected area** | Toolbar icon click + drag | `Alt+Shift+S` | **Snip selected area** |
+| **Full webpage** | **Full page** button on snip bar | `Alt+Shift+F` | **Snip full webpage** |
+| **Visible webpage** | **Visible** button on snip bar | `Alt+Shift+V` | **Snip visible webpage** |
 
 Customize shortcuts anytime at `chrome://extensions/shortcuts`.
 
 ---
 
-## Optional Review / Export View
+## Optional Review & Export View
 
-Click **Edit** on the confirmation pill (or enable *Automatically open editor* in Preferences) to open the streamlined capture view:
+Click **Edit** on the confirmation pill (or enable *Automatically open editor* in Preferences) to open the clean capture view:
 
-- **Actions:** Undo (`Ctrl+Z`), Redo (`Ctrl+Y` / `Ctrl+Shift+Z`), Copy PNG, Save PNG, Save JPEG (zero watermarks), and **Exit** (`Esc`) to close the view.
+- **Undo** (`Ctrl+Z`) and **Redo** (`Ctrl+Y` / `Ctrl+Shift+Z`)
+- **Copy** (real PNG to clipboard)
+- **Save PNG** and **Save JPEG** (zero watermarks)
+- **Exit** (`Esc`) to close the tab cleanly
 
 ---
 
 ## Preferences
 
-Open **SNIPSNIP Preferences** via the extension options or context menu:
+Open **SNIPSNIP Preferences** via extension options or the right-click menu:
 
 - **Automatically copy:** ON (default)
 - **Automatically save:** OFF (default)
@@ -49,47 +56,42 @@ Open **SNIPSNIP Preferences** via the extension options or context menu:
 
 ---
 
-## Installation (Unpacked in Chrome / Chromium)
+## Installation (Chrome / Chromium)
 
-No build step or runtime dependencies are required:
+No build step or runtime dependencies required:
 
-1. Download or clone this repository (or unzip the release archive).
-2. Open `chrome://extensions` in Chrome or Chromium.
+1. Download or clone this repository (or unzip `snipsnip-1.0.0.zip`).
+2. Open `chrome://extensions`.
 3. Enable **Developer mode** (top right).
 4. Click **Load unpacked** and select the `SNIPSNIP` folder containing `manifest.json`.
 5. Pin **SNIPSNIP** to your toolbar for one-click access.
 
 ---
 
-## Architecture Notes
+## Privacy & Architecture
 
-- **Manifest V3** with minimal permissions (`activeTab`, `scripting`, `contextMenus`, `storage`, `offscreen`, `clipboardWrite`, `downloads`) and **no `host_permissions`**, **no `tabs`**, and **no `<all_urls>`**.
-- **In-worker `OffscreenCanvas` imaging (`src/shared/imaging.js`):** Cropping, full-page stitching, and PNG-to-JPEG conversion run directly in the service worker via `OffscreenCanvas`, `createImageBitmap`, and `convertToBlob()`, avoiding extra offscreen IPC serialization overhead on every capture.
-- **Focused-tab + Offscreen clipboard delivery:** Writes `image/png` via `navigator.clipboard.write` in the focused tab on secure contexts, with `src/offscreen/offscreen.html` as a fallback.
-- **No persistent screenshot storage:** Captures are never saved to disk or `chrome.storage.local` unless you explicitly save/download them; temporary editor handoff uses `chrome.storage.session` and deletes each entry immediately on read.
+- **Minimal Manifest V3 permissions:** `activeTab`, `scripting`, `contextMenus`, `storage`, `offscreen`, `clipboardWrite`, `downloads`. No `host_permissions`, no `tabs`, and no `<all_urls>`.
+- **Zero network activity:** Never sends screenshots, URLs, or telemetry anywhere. See [PRIVACY.md](PRIVACY.md).
+- **No persistent screenshot storage:** Captures live only in memory, your OS clipboard, or your chosen Downloads folder. Temporary handoff to the review view uses `chrome.storage.session` and is deleted immediately on read.
+- **Fast native imaging:** Cropping, full-page stitching (with sticky/fixed header deduplication and automatic scroll/style restoration), and PNG-to-JPEG conversion run directly in the service worker via `OffscreenCanvas`.
 
 ---
 
-## Verification
-
-Run unit tests (Node 24+):
+## Development & Qualification
 
 ```pwsh
+# Unit tests (Node 24+)
 node --test tests/unit/*.test.mjs
-```
 
-Run real Chrome qualification (requires Chrome for Testing / Chromium + Windows OS clipboard):
-
-```pwsh
+# Real Chrome qualification (Chrome for Testing + Windows OS clipboard verification)
 node tests/qualification/qualify-chrome.mjs
-```
 
-Package release ZIP (`dist/snipsnip-1.0.0.zip`):
-
-```pwsh
+# Package release ZIP (dist/snipsnip-1.0.0.zip)
 pwsh -File scripts/package-release.ps1
 ```
 
+See [QUALIFICATION_REPORT.md](QUALIFICATION_REPORT.md) for measured Chrome 158 test results and known limitations.
+
 ---
 
-Made by [Toolglass](https://toolglass.co.uk) · [MIT License](LICENSE)
+Made by [Toolglass](https://toolglass.co.uk) · [MIT License](LICENSE) · [Privacy Policy](PRIVACY.md) · [Third-Party Notices](THIRD_PARTY_NOTICES.md)

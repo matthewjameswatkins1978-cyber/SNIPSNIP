@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SNIPSNIP",
   "version": "1.0.0",
-  "description": "Click. Drag. Paste. Fast, private screenshot capture with optional annotation editor.",
+  "description": "Click. Drag. Paste. Fast, open-source screenshot capture — area crop, visible, and full-page with instant clipboard copy.",
   "homepage_url": "https://toolglass.co.uk",
   "permissions": [
     "activeTab",
