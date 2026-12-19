@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SNIPSNIP Preferences</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="hdr">
+      <img src="../../icons/icon-32.png" alt="SNIPSNIP" width="24" height="24" />
+      <h1>SNIPSNIP</h1>
+    </header>
+
+    <section class="card" aria-label="Capture preferences">
+      <label class="row">
+        <span>Automatically copy</span>
+        <input type="checkbox" id="autoCopy" />
+      </label>
+      <label class="row">
+        <span>Automatically save</span>
+        <input type="checkbox" id="autoSave" />
+      </label>
+      <label class="row">
+        <span>Automatically open editor</span>
+        <input type="checkbox" id="autoOpenEditor" />
+      </label>
+      <label class="row">
+        <span>Capture confirmation</span>
+        <input type="checkbox" id="showConfirmation" />
+      </label>
+      <label class="row">
+        <span>Default format</span>
+        <select id="defaultFormat">
+          <option value="png">PNG</option>
+          <option value="jpeg">JPEG</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="card shortcuts" aria-label="Keyboard shortcuts">
+      <div class="row"><span>Snip selected area</span><kbd>Alt+Shift+S</kbd></div>
+      <div class="row"><span>Snip visible webpage</span><kbd>Alt+Shift+V</kbd></div>
+      <div class="row"><span>Snip full webpage</span><kbd>Alt+Shift+F</kbd></div>
+    </section>
+
+    <footer class="ftr">
+      <span id="save-status" role="status" aria-live="polite"></span>
+      <a href="https://toolglass.co.uk" target="_blank" rel="noopener noreferrer">Made by Toolglass</a>
+    </footer>
+  </main>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>
